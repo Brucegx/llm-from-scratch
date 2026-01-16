@@ -1,0 +1,238 @@
+{
+  "title": "Data Quality & Analysis",
+  "uid": "pipeline-data-quality-analysis",
+  "tags": [
+    "pipeline",
+    "quality",
+    "analysis",
+    "mle"
+  ],
+  "timezone": "browser",
+  "schemaVersion": 16,
+  "version": 0,
+  "refresh": "30s",
+  "templating": {
+    "list": [
+      {
+        "name": "job_name",
+        "type": "query",
+        "label": "Job",
+        "query": "label_values(pipeline_documents_processed, job_name)",
+        "refresh": 1,
+        "includeAll": false,
+        "multi": false
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Overall Statistics",
+      "type": "stat",
+      "targets": [
+        {
+          "expr": "pipeline_documents_processed{job_name=\"$job_name\"}",
+          "legendFormat": "Total Docs"
+        },
+        {
+          "expr": "pipeline_documents_kept{job_name=\"$job_name\"}",
+          "legendFormat": "Kept"
+        },
+        {
+          "expr": "pipeline_documents_filtered{job_name=\"$job_name\"}",
+          "legendFormat": "Filtered"
+        },
+        {
+          "expr": "pipeline_documents_kept{job_name=\"$job_name\"} / pipeline_documents_processed{job_name=\"$job_name\"} * 100",
+          "legendFormat": "Pass Rate %"
+        }
+      ],
+      "gridPos": {
+        "h": 6,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Pass Rate %"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 2,
+      "title": "Filter Pass Rates Over Time",
+      "type": "graph",
+      "targets": [
+        {
+          "expr": "sum(pipeline_documents_total{job_name=\"$job_name\", result=\"passed\"}) by (filter) / sum(pipeline_documents_total{job_name=\"$job_name\"}) by (filter) * 100",
+          "legendFormat": "{{filter}}"
+        }
+      ],
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 6
+      },
+      "yaxes": [
+        {
+          "label": "Pass Rate %",
+          "show": true,
+          "min": 0,
+          "max": 100
+        },
+        {
+          "show": false
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Documents Filtered by Each Filter",
+      "type": "bargauge",
+      "targets": [
+        {
+          "expr": "sum(pipeline_documents_total{job_name=\"$job_name\", result=\"failed\"}) by (filter)",
+          "legendFormat": "{{filter}}"
+        }
+      ],
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 14
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "gradient"
+      }
+    },
+    {
+      "id": 4,
+      "title": "Failure Reasons Heatmap",
+      "type": "heatmap",
+      "targets": [
+        {
+          "expr": "sum(pipeline_filter_failures_total{job_name=\"$job_name\"}) by (filter, reason)",
+          "legendFormat": "{{filter}}: {{reason}}"
+        }
+      ],
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 14
+      }
+    },
+    {
+      "id": 5,
+      "title": "Language Distribution",
+      "type": "piechart",
+      "targets": [
+        {
+          "expr": "sum(pipeline_filter_failures_total{job_name=\"$job_name\", filter=\"language_id\"}) by (reason)",
+          "legendFormat": "{{reason}}"
+        }
+      ],
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 0,
+        "y": 22
+      }
+    },
+    {
+      "id": 6,
+      "title": "NSFW Detection Rate",
+      "type": "stat",
+      "targets": [
+        {
+          "expr": "sum(pipeline_documents_total{job_name=\"$job_name\", filter=\"nsfw_classifier\", result=\"failed\"}) / sum(pipeline_documents_total{job_name=\"$job_name\", filter=\"nsfw_classifier\"}) * 100",
+          "legendFormat": "NSFW %"
+        }
+      ],
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 8,
+        "y": 22
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": 0,
+                "color": "green"
+              },
+              {
+                "value": 5,
+                "color": "yellow"
+              },
+              {
+                "value": 15,
+                "color": "red"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": 7,
+      "title": "Quality Score Distribution",
+      "type": "stat",
+      "targets": [
+        {
+          "expr": "sum(pipeline_documents_total{job_name=\"$job_name\", filter=\"quality_classifier\", result=\"failed\"}) / sum(pipeline_documents_total{job_name=\"$job_name\", filter=\"quality_classifier\"}) * 100",
+          "legendFormat": "Low Quality %"
+        }
+      ],
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 22
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": 0,
+                "color": "green"
+              },
+              {
+                "value": 20,
+                "color": "yellow"
+              },
+              {
+                "value": 40,
+                "color": "red"
+              }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

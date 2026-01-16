@@ -1,0 +1,30 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  # Scrape Prometheus itself
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['localhost:9090']
+
+  # Scrape Pushgateway
+  - job_name: 'pushgateway'
+    honor_labels: true
+    static_configs:
+      - targets: ['pushgateway:9091']
+
+  # Scrape pipeline HTTP servers (if running locally)
+  # Each pipeline job runs on a separate port (8000, 8001, 8002, etc.)
+  - job_name: 'pipeline_http'
+    static_configs:
+      - targets:
+          - 'host.docker.internal:8000'
+          - 'host.docker.internal:8001'
+          - 'host.docker.internal:8002'
+          - 'host.docker.internal:8003'
+          - 'host.docker.internal:8004'
+    # Scrape even if target is down (allows jobs to start/stop)
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: instance

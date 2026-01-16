@@ -1,0 +1,214 @@
+{
+  "title": "Filter Performance Analysis",
+  "uid": "pipeline-filter-performance",
+  "tags": [
+    "pipeline",
+    "performance"
+  ],
+  "timezone": "browser",
+  "schemaVersion": 16,
+  "version": 0,
+  "refresh": "30s",
+  "templating": {
+    "list": [
+      {
+        "name": "job_name",
+        "type": "query",
+        "label": "Job",
+        "query": "label_values(pipeline_filter_avg_duration_ms, job_name)",
+        "refresh": 1,
+        "includeAll": false,
+        "multi": false
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Average Processing Time by Filter (Pipeline Order)",
+      "type": "bargauge",
+      "targets": [
+        {
+          "expr": "pipeline_filter_avg_duration_ms{job_name=\"$job_name\"}",
+          "legendFormat": "{{filter}}"
+        }
+      ],
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 0
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms"
+        },
+        "overrides": [
+          {
+            "matcher": {"id": "byName", "options": "1_html_extraction"},
+            "properties": [{"id": "displayName", "value": "Step 1: HTML Extraction"}]
+          },
+          {
+            "matcher": {"id": "byName", "options": "2_language_id"},
+            "properties": [{"id": "displayName", "value": "Step 2: Language ID"}]
+          },
+          {
+            "matcher": {"id": "byName", "options": "3_nsfw_classifier"},
+            "properties": [{"id": "displayName", "value": "Step 3: NSFW Check"}]
+          },
+          {
+            "matcher": {"id": "byName", "options": "4_toxic_classifier"},
+            "properties": [{"id": "displayName", "value": "Step 4: Toxic Check"}]
+          },
+          {
+            "matcher": {"id": "byName", "options": "5_gopher_rules"},
+            "properties": [{"id": "displayName", "value": "Step 5: Gopher Quality"}]
+          },
+          {
+            "matcher": {"id": "byName", "options": "6_quality_classifier"},
+            "properties": [{"id": "displayName", "value": "Step 6: Quality Check"}]
+          },
+          {
+            "matcher": {"id": "byName", "options": "7_pii_masking"},
+            "properties": [{"id": "displayName", "value": "Step 7: PII Masking"}]
+          }
+        ]
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "gradient",
+        "showUnfilled": true,
+        "minVizWidth": 0,
+        "minVizHeight": 10
+      },
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "renameByName": {
+              "html_extraction": "1_html_extraction",
+              "language_id": "2_language_id",
+              "nsfw_classifier": "3_nsfw_classifier",
+              "toxic_classifier": "4_toxic_classifier",
+              "gopher_rules": "5_gopher_rules",
+              "quality_classifier": "6_quality_classifier",
+              "pii_masking": "7_pii_masking"
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "fields": {},
+            "sort": [
+              {
+                "field": "Field",
+                "desc": false
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Time Distribution (% of Total)",
+      "type": "piechart",
+      "targets": [
+        {
+          "expr": "sum by (filter) (pipeline_filter_total_time_seconds{job_name=\"$job_name\"})",
+          "legendFormat": "{{filter}}",
+          "instant": true
+        }
+      ],
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 0
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "values": ["value", "percent"]
+        },
+        "pieType": "donut"
+      }
+    },
+    {
+      "id": 3,
+      "title": "Processing Time Percentiles (p95 & p99)",
+      "type": "timeseries",
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum by (filter, le) (pipeline_filter_duration_seconds_bucket{job_name=\"$job_name\"})) * 1000",
+          "legendFormat": "{{filter}} p95",
+          "instant": false
+        },
+        {
+          "expr": "histogram_quantile(0.99, sum by (filter, le) (pipeline_filter_duration_seconds_bucket{job_name=\"$job_name\"})) * 1000",
+          "legendFormat": "{{filter}} p99",
+          "instant": false
+        }
+      ],
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "showPoints": "auto",
+            "spanNulls": false
+          },
+          "color": {
+            "mode": "palette-classic"
+          }
+        }
+      },
+      "options": {
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        },
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": ["mean", "max", "min"]
+        }
+      },
+      "yaxis": {
+        "scale": "log",
+        "min": 0.1,
+        "label": "Latency (ms)"
+      }
+    },
+    {
+      "id": 4,
+      "title": "Bottleneck Identification",
+      "type": "table",
+      "targets": [
+        {
+          "expr": "topk(5, sum by (filter) (pipeline_filter_total_time_seconds{job_name=\"$job_name\"}))",
+          "format": "table",
+          "instant": true
+        }
+      ],
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 16
+      }
+    }
+  ]
+}

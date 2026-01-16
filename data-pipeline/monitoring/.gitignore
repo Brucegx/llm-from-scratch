@@ -1,0 +1,5 @@
+# Ignore Prometheus data (can be large)
+prometheus/data/
+
+# Ignore Grafana runtime data
+grafana/data/

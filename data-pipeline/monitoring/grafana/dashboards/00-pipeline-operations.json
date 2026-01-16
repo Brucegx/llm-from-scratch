@@ -1,0 +1,347 @@
+{
+  "title": "Pipeline Operations",
+  "uid": "pipeline-operations",
+  "tags": [
+    "pipeline",
+    "operations",
+    "sre"
+  ],
+  "timezone": "browser",
+  "schemaVersion": 16,
+  "version": 0,
+  "refresh": "5s",
+  "templating": {
+    "list": [
+      {
+        "name": "job_name",
+        "type": "query",
+        "label": "Job",
+        "query": "label_values(pipeline_documents_processed, job_name)",
+        "refresh": 1,
+        "includeAll": false,
+        "multi": false
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Total Jobs",
+      "type": "stat",
+      "targets": [
+        {
+          "expr": "sum(pipeline_jobs_total)",
+          "legendFormat": "Total Jobs"
+        }
+      ],
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 0,
+        "y": 0
+      },
+      "options": {
+        "graphMode": "area",
+        "colorMode": "value"
+      }
+    },
+    {
+      "id": 2,
+      "title": "Currently Active Jobs",
+      "type": "stat",
+      "targets": [
+        {
+          "expr": "sum(pipeline_jobs_active)",
+          "legendFormat": "Active"
+        }
+      ],
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 6,
+        "y": 0
+      },
+      "options": {
+        "graphMode": "none",
+        "colorMode": "value"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": 0,
+                "color": "green"
+              },
+              {
+                "value": 1,
+                "color": "yellow"
+              },
+              {
+                "value": 5,
+                "color": "red"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": 3,
+      "title": "Job Success Rate",
+      "type": "stat",
+      "targets": [
+        {
+          "expr": "sum(pipeline_jobs_total{status=\"completed\"}) / sum(pipeline_jobs_total) * 100",
+          "legendFormat": "Success %"
+        }
+      ],
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 12,
+        "y": 0
+      },
+      "options": {
+        "graphMode": "area",
+        "colorMode": "value"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": 0,
+                "color": "red"
+              },
+              {
+                "value": 80,
+                "color": "yellow"
+              },
+              {
+                "value": 95,
+                "color": "green"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": 4,
+      "title": "Job Status Distribution",
+      "type": "piechart",
+      "targets": [
+        {
+          "expr": "sum(pipeline_jobs_total) by (status)",
+          "legendFormat": "{{status}}"
+        }
+      ],
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 18,
+        "y": 0
+      }
+    },
+    {
+      "id": 5,
+      "title": "Documents Processed (Selected Job)",
+      "type": "stat",
+      "targets": [
+        {
+          "expr": "pipeline_documents_processed{job_name=\"$job_name\"}",
+          "legendFormat": "Total Docs"
+        }
+      ],
+      "gridPos": {
+        "h": 4,
+        "w": 8,
+        "x": 0,
+        "y": 4
+      },
+      "options": {
+        "graphMode": "area",
+        "colorMode": "value"
+      }
+    },
+    {
+      "id": 6,
+      "title": "Current Throughput (Selected Job)",
+      "type": "stat",
+      "targets": [
+        {
+          "expr": "pipeline_throughput_docs_per_second{job_name=\"$job_name\"}",
+          "legendFormat": "Docs/sec"
+        }
+      ],
+      "gridPos": {
+        "h": 4,
+        "w": 8,
+        "x": 8,
+        "y": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
+          "decimals": 1
+        }
+      }
+    },
+    {
+      "id": 7,
+      "title": "Documents Kept vs Filtered (Selected Job)",
+      "type": "stat",
+      "targets": [
+        {
+          "expr": "pipeline_documents_kept{job_name=\"$job_name\"}",
+          "legendFormat": "Kept"
+        },
+        {
+          "expr": "pipeline_documents_filtered{job_name=\"$job_name\"}",
+          "legendFormat": "Filtered"
+        }
+      ],
+      "gridPos": {
+        "h": 4,
+        "w": 8,
+        "x": 16,
+        "y": 4
+      }
+    },
+    {
+      "id": 8,
+      "title": "Job Duration Percentiles (Time Range)",
+      "type": "stat",
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.50, sum(rate(pipeline_job_duration_seconds_bucket[$__range])) by (le))",
+          "legendFormat": "p50 (median)",
+          "instant": true
+        },
+        {
+          "expr": "histogram_quantile(0.90, sum(rate(pipeline_job_duration_seconds_bucket[$__range])) by (le))",
+          "legendFormat": "p90",
+          "instant": true
+        },
+        {
+          "expr": "histogram_quantile(0.99, sum(rate(pipeline_job_duration_seconds_bucket[$__range])) by (le))",
+          "legendFormat": "p99",
+          "instant": true
+        }
+      ],
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 8
+      },
+      "options": {
+        "graphMode": "none",
+        "colorMode": "value",
+        "orientation": "horizontal",
+        "textMode": "value_and_name"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "decimals": 1
+        }
+      }
+    },
+    {
+      "id": 9,
+      "title": "Processing Rate (Selected Job)",
+      "type": "timeseries",
+      "targets": [
+        {
+          "expr": "rate(pipeline_document_count_total{job_name=\"$job_name\"}[1m])",
+          "legendFormat": "{{job_name}}"
+        }
+      ],
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 15,
+            "showPoints": "auto",
+            "spanNulls": false
+          },
+          "color": {
+            "mode": "palette-classic"
+          }
+        }
+      },
+      "options": {
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        },
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": ["mean", "max", "lastNotNull"]
+        }
+      }
+    },
+    {
+      "id": 10,
+      "title": "Job Summary (Selected Job)",
+      "type": "stat",
+      "targets": [
+        {
+          "expr": "pipeline_documents_processed{job_name=\"$job_name\"}",
+          "legendFormat": "Documents Processed"
+        },
+        {
+          "expr": "pipeline_documents_kept{job_name=\"$job_name\"}",
+          "legendFormat": "Documents Kept"
+        },
+        {
+          "expr": "pipeline_documents_filtered{job_name=\"$job_name\"}",
+          "legendFormat": "Documents Filtered"
+        },
+        {
+          "expr": "pipeline_documents_kept{job_name=\"$job_name\"} / pipeline_documents_processed{job_name=\"$job_name\"} * 100",
+          "legendFormat": "Pass Rate %"
+        }
+      ],
+      "gridPos": {
+        "h": 6,
+        "w": 24,
+        "x": 0,
+        "y": 16
+      },
+      "options": {
+        "graphMode": "none",
+        "colorMode": "value",
+        "orientation": "horizontal"
+      },
+      "fieldConfig": {
+        "overrides": [
+          {
+            "matcher": {"id": "byName", "options": "Pass Rate %"},
+            "properties": [
+              {"id": "unit", "value": "percent"},
+              {"id": "decimals", "value": 1}
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}
