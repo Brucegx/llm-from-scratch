@@ -58,13 +58,9 @@ Baseline (2.66%) → SFT (20.36%) → GRPO (33.68%)
 
 > "How much training data do we need for effective SFT?"
 
-| Training Samples | Accuracy | vs Baseline |
-|------------------|----------|-------------|
-| 128 | 7.56% | 2.8X |
-| 256 | 10.68% | 4.0X |
-| 512 | 10.54% | 4.0X |
-| 1024 | 17.04% | 6.4X |
-| 3496 (full) | 20.36% | 7.7X |
+<p align="center">
+  <img src="assets/sft-data-scaling.png" width="80%" alt="SFT Data Scaling"/>
+</p>
 
 **Insight:** Clear scaling law with a notable jump at 512→1024 samples, suggesting a phase transition in model capability.
 
@@ -72,9 +68,11 @@ Baseline (2.66%) → SFT (20.36%) → GRPO (33.68%)
 
 > "Can reinforcement learning improve upon supervised fine-tuning?"
 
-GRPO achieved **+65% relative improvement** over SFT (20.36% → 33.68%) by learning from its own reasoning traces with verified rewards.
+<p align="center">
+  <img src="assets/sft-vs-grpo.png" width="80%" alt="SFT vs GRPO"/>
+</p>
 
-The format rate also improved significantly (63% → 84%), showing the model learned to follow the expected output structure.
+GRPO achieved **+65% relative improvement** over SFT (20.36% → 33.68%) by learning from its own reasoning traces with verified rewards.
 
 [Read more →](./alignment-rl/)
 
